@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Registro de usuario</title>
+  <style>
+    :root{ --bg:#f6f8fb; --card:#ffffff; --accent:#2563eb; --muted:#64748b; }
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background:var(--bg); margin:0; padding:24px; color:#0f172a}
+    .container{max-width:880px;margin:0 auto}
+    .card{background:var(--card);border-radius:12px;padding:20px;box-shadow:0 6px 18px rgba(15,23,42,0.06);}
+    h1{font-size:20px;margin:0 0 12px}
+    form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    label{display:block;font-size:13px;margin-bottom:6px;color:var(--muted)}
+    input[type="text"], input[type="number"], select{width:100%;padding:10px;border:1px solid #e6edf3;border-radius:8px;font-size:15px}
+    .full{grid-column:1 / -1}
+    .radios{display:flex;gap:12px;align-items:center}
+    .btn-row{display:flex;gap:10px;margin-top:12px}
+    button{padding:10px 14px;border-radius:10px;border:0;font-weight:600;cursor:pointer}
+    .btn-primary{background:var(--accent);color:white}
+    .btn-ghost{background:transparent;border:1px solid #d1d5db;color:#0f172a}
+    .note{font-size:13px;color:var(--muted);margin-top:8px}
+    .success{background:#ecfdf5;border:1px solid #bbf7d0;color:#065f46;padding:10px;border-radius:8px;margin-top:10px}
+    table{width:100%;border-collapse:collapse;margin-top:16px}
+    th,td{padding:8px;border-bottom:1px solid #eef2f7;text-align:left;font-size:14px}
+    @media (max-width:700px){form{grid-template-columns:1fr} .full{grid-column:1}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Registro de usuario</h1>
+      <p class="note">Rellena los datos. Los campos marcados con * son obligatorios.</p>
+
+      <form id="registroForm" novalidate>
+        <div>
+          <label for="nombre">Nombre *</label>
+          <input id="nombre" name="nombre" type="text" placeholder="Tu nombre completo" required />
+        </div>
+
+        <div>
+          <label for="edad">Edad *</label>
+          <input id="edad" name="edad" type="number" min="1" max="120" placeholder="Ej: 25" required />
+        </div>
+
+        <div class="full">
+          <label>Género *</label>
+          <div class="radios">
+            <label><input type="radio" name="genero" value="Masculino" required> Masculino</label>
+            <label><input type="radio" name="genero" value="Femenino"> Femenino</label>
+            <label><input type="radio" name="genero" value="Otro"> Otro</label>
+            <label><input type="radio" name="genero" value="Prefiero no decir"> Prefiero no decir</label>
+          </div>
+        </div>
+
+        <div class="full">
+          <label for="pais">País *</label>
+          <select id="pais" name="pais" required>
+            <option value="">-- Selecciona un país --</option>
+          </select>
+        </div>
+
+        <div class="full btn-row">
+          <button class="btn-primary" type="submit">Registrarme</button>
+          <button class="btn-ghost" type="button" id="limpiar">Limpiar</button>
+        </div>
+
+        <div class="full">
+          <div id="mensaje" role="status" aria-live="polite"></div>
+        </div>
+      </form>
+
+      <div id="listaUsuarios" style="margin-top:18px">
+        <h2 style="font-size:16px;margin:6px 0">Usuarios registrados</h2>
+        <div class="note">Los registros se guardan en el almacenamiento local del navegador (localStorage).</div>
+        <table id="tabla">
+          <thead>
+            <tr><th>Nombre</th><th>Edad</th><th>Género</th><th>País</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Lista de países (puedes ampliar o modificar)
+    const countries = [
+      "Afganistán","Albania","Alemania","Andorra","Angola","Antigua y Barbuda","Arabia Saudita","Argelia","Argentina","Armenia",
+      "Australia","Austria","Azerbaiyán","Bahamas","Bangladés","Barbados","Bélgica","Belice","Benín","Bielorrusia",
+      "Birmania (Myanmar)","Bolivia","Bosnia y Herzegovina","Botsuana","Brasil","Brunéi","Bulgaria","Burkina Faso","Burundi",
+      "Cabo Verde","Camboya","Camerún","Canadá","Catar","Chad","Chile","China","Chipre","Colombia","Comoras","Corea del Norte","Corea del Sur",
+      "Costa Rica","Costa de Marfil","Croacia","Cuba","Dinamarca","Dominica","Ecuador","Egipto","El Salvador","Emiratos Árabes Unidos",
+      "Eritrea","Eslovaquia","Eslovenia","España","Estados Unidos","Estonia","Esuatini","Etiopía","Filipinas","Finlandia","Fiyi","Francia",
+      "Gabón","Gambia","Georgia","Ghana","Granada","Grecia","Guatemala","Guinea","Guinea-Bisáu","Guinea Ecuatorial","Guyana","Haití",
+      "Honduras","Hungría","India","Indonesia","Irak","Irán","Irlanda","Islandia","Islas Marshall","Islas Salomón","Israel","Italia",
+      "Jamaica","Japón","Jordania","Kazajistán","Kenia","Kirguistán","Kiribati","Kosovo","Kuwait","Laos","Letonia","Líbano","Liberia","Libia",
+      "Liechtenstein","Lituania","Luxemburgo","Macedonia del Norte","Madagascar","Malasia","Malaui","Maldivas","Malí","Malta","Marruecos","Mauricio",
+      "Mauritania","México","Micronesia","Moldavia","Mónaco","Mongolia","Montenegro","Mozambique","Namibia","Nauru","Nepal","Nicaragua","Níger",
+      "Nigeria","Noruega","Nueva Zelanda","Omán","Países Bajos","Pakistán","Palaos","Panamá","Papúa Nueva Guinea","Paraguay","Perú","Polonia","Portugal",
+      "Reino Unido","República Centroafricana","República Checa","República Dominicana","Rumanía","Rusia","Ruanda","Samoa","San Cristóbal y Nieves","San Marino",
+      "San Vicente y las Granadinas","Santa Lucía","Santo Tomé y Príncipe","Senegal","Serbia","Seychelles","Sierra Leona","Singapur","Siria","Somalia","Sri Lanka",
+      "Sudáfrica","Sudán","Sudán del Sur","Suecia","Suiza","Surinam","Tanzania","Tayikistán","Tailandia","Togo","Tonga","Trinidad y Tobago","Túnez",
+      "Turkmenistán","Turquía","Tuvalu","Ucrania","Uganda","Uruguay","Uzbekistán","Vanuatu","Venezuela","Vietnam","Yemen","Zambia","Zimbabue"
+    ];
+
+    const selectPais = document.getElementById('pais');
+    countries.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      selectPais.appendChild(opt);
+    });
+
+    const form = document.getElementById('registroForm');
+    const mensaje = document.getElementById('mensaje');
+    const tablaBody = document.querySelector('#tabla tbody');
+
+    // Cargar usuarios guardados
+    function cargarUsuarios(){
+      tablaBody.innerHTML = '';
+      const saved = JSON.parse(localStorage.getItem('usuarios')) || [];
+      saved.forEach(u => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${escapeHtml(u.nombre)}</td><td>${escapeHtml(u.edad)}</td><td>${escapeHtml(u.genero)}</td><td>${escapeHtml(u.pais)}</td>`;
+        tablaBody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str){
+      if(!str && str !== 0) return '';
+      return String(str).replace(/[&<>\"']/g, function(m){
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+      });
+    }
+
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      mensaje.textContent = '';
+
+      // Validación simple
+      const nombre = form.nombre.value.trim();
+      const edad = Number(form.edad.value);
+      const genero = form.genero.value;
+      const pais = form.pais.value;
+
+      if(!nombre){ return showMessage('Por favor ingresa tu nombre.', true); }
+      if(!edad || edad < 1 || edad > 120){ return showMessage('Ingresa una edad válida (1-120).', true); }
+      if(!genero){ return showMessage('Selecciona un género.', true); }
+      if(!pais){ return showMessage('Selecciona un país.', true); }
+
+      const usuario = {nombre, edad, genero, pais};
+      const usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
+      usuarios.push(usuario);
+      localStorage.setItem('usuarios', JSON.stringify(usuarios));
+
+      showMessage('¡Registro exitoso!', false);
+      form.reset();
+      cargarUsuarios();
+    });
+
+    document.getElementById('limpiar').addEventListener('click', function(){
+      form.reset();
+      mensaje.textContent = '';
+    });
+
+    function showMessage(text, isError){
+      mensaje.innerHTML = `<div class="${isError? '': 'success'}">${isError? text : text}</div>`;
+    }
+
+    // Inicializa
+    cargarUsuarios();
+  </script>
+</body>
+</html>
